@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>打卡系统</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 600px; margin: 0 auto; }
+    
+    /* 登录页 */
+    .login-box {
+      background: white;
+      padding: 40px;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .login-box h1 { text-align: center; margin-bottom: 30px; }
+    .login-box input {
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    .login-box button {
+      width: 100%;
+      padding: 14px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .login-box button:hover { background: #4338ca; }
+    .error { color: #ef4444; text-align: center; margin-bottom: 16px; }
+    .hint { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 14px; color: #64748b; }
+    
+    /* 主页面 */
+    .app { display: none; }
+    .app.active { display: block; }
+    header {
+      background: white;
+      padding: 16px 24px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    header h1 { font-size: 20px; }
+    .user-info { display: flex; align-items: center; gap: 12px; }
+    .logout-btn {
+      padding: 8px 16px;
+      background: #64748b;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    
+    section {
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    section h2 { margin-bottom: 16px; font-size: 18px; }
+    
+    .checkin-form select,
+    .checkin-form input[type="text"],
+    .checkin-form input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    .checkin-form button {
+      width: 100%;
+      padding: 14px;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .checkin-form button:disabled { opacity: 0.6; }
+    .preview { margin: 12px 0; }
+    .preview img { max-width: 200px; border-radius: 8px; }
+    
+    .checkin-list { display: flex; flex-direction: column; gap: 12px; }
+    .checkin-card {
+      padding: 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    .checkin-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .type { font-weight: 600; color: #4f46e5; }
+    .time { font-size: 14px; color: #64748b; }
+    .remark { margin-bottom: 8px; }
+    .user { font-size: 14px; color: #64748b; }
+    .photo { width: 100%; max-width: 200px; margin-top: 12px; border-radius: 8px; }
+    .refresh-btn {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      padding: 8px 16px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .history-section { position: relative; }
+    .empty { text-align: center; color: #64748b; padding: 40px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 登录页 -->
+    <div id="loginPage" class="login-box">
+      <h1>📸 打卡系统</h1>
+      <input type="text" id="username" placeholder="用户名">
+      <input type="password" id="password" placeholder="密码">
+      <p id="error" class="error"></p>
+      <button onclick="login()">登录</button>
+      <div class="hint">
+        <p>👤 张娴荣: zhangxianrong / 123456</p>
+        <p>👑 管理员: admin / admin123</p>
+      </div>
+    </div>
+    
+    <!-- 主页面 -->
+    <div id="app" class="app">
+      <header>
+        <h1>📸 打卡系统</h1>
+        <div class="user-info">
+          <span id="userDisplay"></span>
+          <button class="logout-btn" onclick="logout()">退出</button>
+        </div>
+      </header>
+      
+      <section class="checkin-section">
+        <h2>✨ 打卡</h2>
+        <div class="checkin-form">
+          <select id="checkinType">
+            <option value="起床">🌅 起床</option>
+            <option value="吃饭">🍚 吃饭</option>
+            <option value="运动">🏃 运动</option>
+            <option value="学习">📚 学习</option>
+            <option value="睡觉">🌙 睡觉</option>
+            <option value="其他">📝 其他</option>
+          </select>
+          <input type="text" id="remark" placeholder="备注（可选）">
+          <input type="file" id="photo" accept="image/*" capture="environment">
+          <div id="preview" class="preview"></div>
+          <button id="submitBtn" onclick="submitCheckin()">提交打卡</button>
+        </div>
+      </section>
+      
+      <section class="history-section">
+        <h2>📋 打卡记录</h2>
+        <button class="refresh-btn" onclick="fetchCheckins()">刷新</button>
+        <div id="checkinList" class="checkin-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3001/api';
+    let currentUser = null;
+    let token = localStorage.getItem('token');
+
+    // 检查登录状态
+    if (token) {
+      try {
+        const user = JSON.parse(atob(token));
+        currentUser = user;
+        showApp(user);
+        fetchCheckins();
+      } catch (e) {
+        localStorage.removeItem('token');
+      }
+    }
+
+    async function login() {
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const errorEl = document.getElementById('error');
+      
+      try {
+        const res = await fetch(`${API_URL}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        
+        if (!res.ok) {
+          errorEl.textContent = data.error;
+          return;
+        }
+        
+        token = data.token;
+        currentUser = { username: data.username, role: data.role };
+        localStorage.setItem('token', token);
+        showApp(currentUser);
+        fetchCheckins();
+        errorEl.textContent = '';
+      } catch (e) {
+        errorEl.textContent = '登录失败，请检查服务器';
+      }
+    }
+
+    function showApp(user) {
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('app').classList.add('active');
+      document.getElementById('userDisplay').textContent = 
+        `${user.username} (${user.role === 'admin' ? '管理员' : '用户'})`;
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      currentUser = null;
+      token = null;
+      document.getElementById('app').classList.remove('active');
+      document.getElementById('loginPage').style.display = 'block';
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+    }
+
+    // 照片预览
+    document.getElementById('photo').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function() {
+          document.getElementById('preview').innerHTML = 
+            `<img src="${reader.result}" alt="预览" style="max-width:200px;border-radius:8px;">`;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    async function submitCheckin() {
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '提交中...';
+      
+      const type = document.getElementById('checkinType').value;
+      const remark = document.getElementById('remark').value;
+      const photo = document.getElementById('photo').files[0];
+      
+      const formData = new FormData();
+      formData.append('type', type);
+      formData.append('remark', remark);
+      if (photo) formData.append('photo', photo);
+      
+      try {
+        const res = await fetch(`${API_URL}/checkin`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          body: formData
+        });
+        
+        if (!res.ok) throw new Error('提交失败');
+        
+        alert('打卡成功！');
+        document.getElementById('remark').value = '';
+        document.getElementById('photo').value = '';
+        document.getElementById('preview').innerHTML = '';
+        fetchCheckins();
+      } catch (e) {
+        alert('打卡失败');
+      }
+      
+      btn.disabled = false;
+      btn.textContent = '提交打卡';
+    }
+
+    async function fetchCheckins() {
+      try {
+        const res = await fetch(`${API_URL}/checkins`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const checkins = await res.json();
+        
+        const list = document.getElementById('checkinList');
+        if (checkins.length === 0) {
+          list.innerHTML = '<p class="empty">暂无打卡记录</p>';
+          return;
+        }
+        
+        list.innerHTML = checkins.map(c => {
+          const date = new Date(c.created_at).toLocaleString('zh-CN', {
+            month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+          });
+          return `
+            <div class="checkin-card">
+              <div class="checkin-header">
+                <span class="type">${c.type}</span>
+                <span class="time">${date}</span>
+              </div>
+              <p class="remark">${c.remark || '无备注'}</p>
+              <p class="user">by ${c.username}</p>
+              ${c.photo ? `<img src="http://localhost:3001${c.photo}" class="photo">` : ''}
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  </script>
+</body>
+</html>

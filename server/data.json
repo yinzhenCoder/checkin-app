@@ -1,0 +1,17 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "password": "admin123",
+      "role": "admin"
+    },
+    {
+      "id": 2,
+      "username": "zhangxianrong",
+      "password": "123456",
+      "role": "user"
+    }
+  ],
+  "checkins": []
+}
